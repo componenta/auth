@@ -23,6 +23,7 @@ use Componenta\Identity\IdentityInterface;
 use Componenta\Identity\Uuid;
 use Componenta\Identity\UuidInterface;
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 
@@ -89,6 +90,75 @@ final class EventingAuthenticatorTest extends TestCase
         self::assertSame('account_disabled', $listener->collected[1]->reason->code);
     }
 
+    /** @param class-string<EventInterface> $publishedEvent */
+    #[DataProvider('unavailableObservationTimestamps')]
+    public function testAnUnavailableObservationTimestampPreservesTheAuthenticationResult(
+        int $failedRead,
+        AuthenticationResult $expected,
+        string $publishedEvent,
+    ): void {
+        $inner = $this->createStub(AuthenticatorInterface::class);
+        $inner->method('attempt')->willReturn($expected);
+        $listener = new EventCollectorFixture();
+        $clock = $this->createStub(ClockInterface::class);
+        $clockReads = 0;
+        $clock->method('now')->willReturnCallback(static function () use (&$clockReads, $failedRead): DateTimeImmutable {
+            if (++$clockReads === $failedRead) {
+                throw new \RuntimeException('Observation timestamp unavailable');
+            }
+
+            return new DateTimeImmutable('@1000');
+        });
+        $authenticator = new EventingAuthenticator(
+            $inner,
+            new EventDispatcher(new EventCollectorProviderFixture($listener)),
+            $clock,
+        );
+
+        $result = $authenticator->attempt(new \stdClass(), new Context());
+
+        self::assertSame($expected, $result);
+        self::assertCount(1, $listener->collected);
+        self::assertInstanceOf($publishedEvent, $listener->collected[0]);
+    }
+
+    /** @return iterable<string, array{int, AuthenticationResult, class-string<EventInterface>}> */
+    public static function unavailableObservationTimestamps(): iterable
+    {
+        $success = new AuthenticationResult(
+            new EventingIdentityFixture(),
+            evidence: new AuthenticationEvidence(['test']),
+        );
+
+        yield 'attempted event' => [1, $success, AuthenticationSucceeded::class];
+        yield 'succeeded event' => [2, $success, AuthenticationAttempted::class];
+        yield 'denied event' => [2, new AuthenticationResult(new DeniedReason('test_denial')), AuthenticationAttempted::class];
+    }
+
+    public function testAnAuthenticatorFailureStillPropagates(): void
+    {
+        $failure = new \RuntimeException('Authentication service unavailable');
+        $inner = $this->createStub(AuthenticatorInterface::class);
+        $inner->method('attempt')->willThrowException($failure);
+        $listener = new EventCollectorFixture();
+        $clock = $this->createStub(ClockInterface::class);
+        $clock->method('now')->willReturn(new DateTimeImmutable('@1000'));
+        $authenticator = new EventingAuthenticator(
+            $inner,
+            new EventDispatcher(new EventCollectorProviderFixture($listener)),
+            $clock,
+        );
+
+        try {
+            $authenticator->attempt(new \stdClass(), new Context());
+            self::fail('Expected the original authentication exception.');
+        } catch (\RuntimeException $actual) {
+            self::assertSame($failure, $actual);
+        }
+
+        self::assertCount(1, $listener->collected);
+        self::assertInstanceOf(AuthenticationAttempted::class, $listener->collected[0]);
+    }
 }
 
 final readonly class EventCredentialFixture

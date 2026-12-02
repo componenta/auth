@@ -28,27 +28,38 @@ final readonly class EventingAuthenticator implements AuthenticatorInterface
         ContextInterface $context,
     ): AuthenticationResult {
         $payloadType = $payload::class;
-        $this->dispatcher->dispatchObservers(new AuthenticationAttempted(
-            $payloadType,
-            $this->clock->now(),
-        ));
+        $this->observe($payloadType);
 
         $result = $this->authenticator->attempt($payload, $context);
-
-        if ($result->subject instanceof IdentityInterface) {
-            $this->dispatcher->dispatchObservers(new AuthenticationSucceeded(
-                $result->subject->uuid,
-                $payloadType,
-                $this->clock->now(),
-            ));
-        } else {
-            $this->dispatcher->dispatchObservers(new AuthenticationDenied(
-                $result->subject,
-                $payloadType,
-                $this->clock->now(),
-            ));
-        }
+        $this->observe($payloadType, $result);
 
         return $result;
+    }
+
+    private function observe(string $payloadType, ?AuthenticationResult $result = null): void
+    {
+        try {
+            $event = match (true) {
+                $result === null => new AuthenticationAttempted(
+                    $payloadType,
+                    $this->clock->now(),
+                ),
+                $result->subject instanceof IdentityInterface => new AuthenticationSucceeded(
+                    $result->subject->uuid,
+                    $payloadType,
+                    $this->clock->now(),
+                ),
+                default => new AuthenticationDenied(
+                    $result->subject,
+                    $payloadType,
+                    $this->clock->now(),
+                ),
+            };
+        } catch (\Throwable) {
+            // Preparing audit metadata is part of best-effort observation.
+            return;
+        }
+
+        $this->dispatcher->dispatchObservers($event);
     }
 }
