@@ -66,14 +66,14 @@ final class StorageConcurrencyTest extends TestCase
     }
 
     #[DataProvider('engines')]
-    public function testWaitingOtpVerificationSeesCommittedFailureBudget(string $engine): void
+    public function testWaitingOtpVerificationKeepsItsReservedAttempt(string $engine): void
     {
         $db = $this->prepare($engine, 'auth-otp', ['auth_otp_challenges', 'auth_otp_failure_budgets']);
         $clock = new FrozenClock('2030-01-01T00:00:00+00:00', 'UTC');
         $uuids = new UuidFactory();
         $subject = $uuids->generate();
         $store = new DatabaseOtpChallengeStore($db, $clock);
-        $config = new OtpConfig(resendCooldownSeconds: 0, aggregateFailureLimit: 1);
+        $config = new OtpConfig(maxAttempts: 1, resendCooldownSeconds: 0, aggregateFailureLimit: 2);
         $ids = [$uuids->generate(), $uuids->generate()];
         foreach ($ids as $i => $id) {
             $store->issue(new OtpChallenge($id, $subject, new OtpPurpose('authentication'), new OtpChannel('email'), 'binding-' . $i, $clock->now(), $clock->now()->modify('+300 seconds')), str_repeat('a', 64), $config);
@@ -86,10 +86,10 @@ final class StorageConcurrencyTest extends TestCase
             $bResult = $b->blockedOrFinished($db, $engine);
             self::assertNull($bResult, 'The contender must wait behind the failure-budget transaction.');
             $a->release();
-            self::assertSame(['event' => 'done', 'status' => 'RateLimited'], $a->awaitEvent());
-            self::assertSame(['event' => 'done', 'status' => 'RateLimited'], $b->awaitEvent());
+            self::assertSame(['event' => 'done', 'status' => 'Invalid'], $a->awaitEvent());
+            self::assertSame(['event' => 'done', 'status' => 'Verified'], $b->awaitEvent());
             $row = $db->select()->from('auth_otp_challenges')->where('uuid', $ids[1]->toString())->run()->fetch();
-            self::assertNull($row['consumed_at']);
+            self::assertNotNull($row['consumed_at']);
         } finally {
             $a?->close();
             $b?->close();

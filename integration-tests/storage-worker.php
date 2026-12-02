@@ -58,7 +58,7 @@ try {
     } else {
         $result = (new DatabaseOtpChallengeStore($db, $clock))->verify(
             Uuid::fromString($input['challenge']), $input['binding'], $input['verifier'],
-            new OtpConfig(resendCooldownSeconds: 0, aggregateFailureLimit: 1),
+            new OtpConfig(maxAttempts: 1, resendCooldownSeconds: 0, aggregateFailureLimit: 2),
         );
         emit(['event' => 'done', 'status' => $result->status->name]);
     }
