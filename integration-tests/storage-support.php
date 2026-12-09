@@ -6,10 +6,21 @@ namespace Componenta\Auth\IntegrationTests;
 
 use Componenta\Auth\Session\Database\Tests\Support\MySqlDatabaseFixture;
 use Componenta\Auth\Session\Database\Tests\Support\PostgresDatabaseFixture;
+use Composer\InstalledVersions;
 use Cycle\Database\DatabaseInterface;
 
-require_once dirname(__DIR__, 2) . '/auth-session-database/tests/Support/MySqlDatabaseFixture.php';
-require_once dirname(__DIR__, 2) . '/auth-session-database/tests/Support/PostgresDatabaseFixture.php';
+function storagePackagePath(string $package): string
+{
+    $path = InstalledVersions::getInstallPath('componenta/' . $package);
+    if ($path === null) {
+        throw new \RuntimeException('Expected an installed storage fixture package: ' . $package);
+    }
+
+    return $path;
+}
+
+require_once storagePackagePath('auth-session-database') . '/tests/Support/MySqlDatabaseFixture.php';
+require_once storagePackagePath('auth-session-database') . '/tests/Support/PostgresDatabaseFixture.php';
 
 function databaseAvailable(string $engine): bool
 {

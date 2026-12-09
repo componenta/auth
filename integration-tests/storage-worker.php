@@ -13,7 +13,7 @@ use Cycle\Database\DatabaseInterface;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerAwareInterface;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require (getenv('AUTH_STORAGE_AUTOLOAD') ?: dirname(__DIR__) . '/vendor/autoload.php');
 require __DIR__ . '/storage-support.php';
 
 function emit(array $message): void
@@ -58,7 +58,7 @@ try {
     } else {
         $result = (new DatabaseOtpChallengeStore($db, $clock))->verify(
             Uuid::fromString($input['challenge']), $input['binding'], $input['verifier'],
-            new OtpConfig(resendCooldownSeconds: 0, aggregateFailureLimit: 1),
+            new OtpConfig(maxAttempts: 1, resendCooldownSeconds: 0, aggregateFailureLimit: 2),
         );
         emit(['event' => 'done', 'status' => $result->status->name]);
     }
