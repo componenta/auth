@@ -6,6 +6,7 @@ namespace Componenta\Auth;
 
 use Componenta\Auth\Denied\InvalidCredentials;
 use Componenta\Identity\IdentityInterface;
+use Componenta\Identity\IdentityProviderInterface;
 use Componenta\Identity\UuidInterface;
 
 /**

@@ -9,7 +9,7 @@ use Componenta\Auth\AuthenticationEvidence;
 use Componenta\Auth\AuthenticationGuardInterface;
 use Componenta\Auth\Denied\InvalidCredentials;
 use Componenta\Auth\Denied\DeniedReason;
-use Componenta\Auth\IdentityProviderInterface;
+use Componenta\Identity\IdentityProviderInterface;
 use Componenta\Identity\IdentityInterface;
 use Componenta\Identity\UuidFactory;
 use Componenta\Identity\UuidInterface;

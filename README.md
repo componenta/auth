@@ -1,8 +1,8 @@
-# Componenta Auth 4
+# Componenta Auth
 
 Transport-neutral authentication contracts and orchestration for Componenta applications on PHP 8.4+.
 
-Auth 4 is intentionally a small core. Concrete login mechanisms, HTTP integration,
+The Auth core contains transport-neutral orchestration. Concrete login mechanisms, HTTP integration,
 sessions and persistence live in separate packages.
 
 ## Core responsibilities
@@ -16,11 +16,13 @@ sessions and persistence live in separate packages.
 - `AuthenticationEvidence`;
 - `AuthenticationGuardInterface`;
 - `AuthenticationStateInterface`;
-- canonical `IdentityProviderInterface`;
 - generic denial types and authentication lifecycle events.
 
 It does **not** depend on PSR HTTP, Componenta DI, Cycle Database, password
 libraries, JWT libraries or provider SDKs.
+
+For lookup by subject UUID, use `Componenta\Identity\IdentityProviderInterface` from `componenta/identity`.
+Implementations and dependency-injection bindings use this interface when supplying `AuthenticationAdmission`.
 
 ## Package boundaries
 
