@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, auth-3, 'audit/verified-*']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
