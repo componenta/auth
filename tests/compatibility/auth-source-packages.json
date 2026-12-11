@@ -1,0 +1,53 @@
+{
+    "auth": {
+        "reference": "e4b62b00a8724e966c397fd88e1bcabfd89d6872",
+        "preview": "5.0.x-dev"
+    },
+    "auth-app": {
+        "reference": "049ade6e60c018be71612b6b6d7efeb4ed767203"
+    },
+    "auth-http": {
+        "reference": "cac0d3bdc624a94ae493d9ea4de463a6ff0d15fe",
+        "preview": "2.1.x-dev"
+    },
+    "auth-jwt": {
+        "reference": "3397b0ae9178dfb1f7c23b07255b2b6748ce4917"
+    },
+    "auth-magic-link": {
+        "reference": "a862f4fb5571a9ef910584ad6301c65136d7c807"
+    },
+    "auth-otp": {
+        "reference": "800f16db44b73c9bbcbc258123e90fe6759e53e3"
+    },
+    "auth-password": {
+        "reference": "1285a7f09a0159f3c06b6f819751df2b51ddbd0d"
+    },
+    "auth-recovery-code": {
+        "reference": "0f18cea643ded212db0ba186a13f12d857a8502d"
+    },
+    "auth-remember-me": {
+        "reference": "e0b7cb1061aa91482ab02ad1943757951c7ab0e6"
+    },
+    "auth-session": {
+        "reference": "85c3df8df6181b754cb72eea7328f02cabf5afbb",
+        "preview": "2.1.x-dev"
+    },
+    "auth-session-database": {
+        "reference": "7396829a373dd2c8262e4542c05ee6a044101f78",
+        "preview": "2.1.x-dev"
+    },
+    "auth-session-http": {
+        "reference": "2d25468d9f1487de4ce045a9bbecbb73023c4711",
+        "preview": "4.0.x-dev"
+    },
+    "auth-totp": {
+        "reference": "064e8a1d967d57008c65d41f95aa572c01212ae5"
+    },
+    "auth-webauthn": {
+        "reference": "f976a62af5548e3610666328e59b7429fce0d439"
+    },
+    "identity": {
+        "reference": "e5d93b82fb759fde3214da9bd87f5e5329d7d87d",
+        "preview": "1.3.x-dev"
+    }
+}
