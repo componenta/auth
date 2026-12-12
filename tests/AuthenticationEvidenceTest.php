@@ -5,10 +5,61 @@ declare(strict_types=1);
 namespace Componenta\Auth\Tests;
 
 use Componenta\Auth\AuthenticationEvidence;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AuthenticationEvidenceTest extends TestCase
 {
+    public function testReadsPreviouslyStoredEvidenceAndWritesTheCanonicalJson(): void
+    {
+        $evidence = AuthenticationEvidence::fromJson(
+            '{"methods":{"1":"otp.email","4":"password","7":"otp.email"},"capabilities":["possession"],"extra":1}',
+        );
+
+        self::assertSame(['otp.email', 'password'], $evidence->methods);
+        self::assertSame(['possession'], $evidence->capabilities);
+        self::assertSame(
+            '{"methods":["otp.email","password"],"capabilities":["possession"]}',
+            json_encode($evidence, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidStoredEvidence(): iterable
+    {
+        yield 'null is not stored evidence' => ['null'];
+        yield 'missing methods' => ['{"capabilities":[]}'];
+        yield 'empty methods' => ['{"methods":[],"capabilities":[]}'];
+        yield 'missing capabilities' => ['{"methods":["password"]}'];
+        yield 'scalar capabilities' => ['{"methods":["password"],"capabilities":"knowledge"}'];
+        yield 'mixed methods' => ['{"methods":["password",false],"capabilities":[]}'];
+        yield 'mixed capabilities' => ['{"methods":["otp"],"capabilities":["possession",1]}'];
+    }
+
+    #[DataProvider('invalidStoredEvidence')]
+    public function testRejectsInvalidStoredEvidenceWithoutDroppingValues(string $json): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('Persisted authentication evidence is invalid.');
+
+        AuthenticationEvidence::fromJson($json);
+    }
+
+    public function testMalformedJsonKeepsItsJsonException(): void
+    {
+        $this->expectException(\JsonException::class);
+
+        AuthenticationEvidence::fromJson('{"methods":');
+    }
+
+    public function testStoredIdentifiersKeepTheirDomainValidationError(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Authentication evidence method identifier "bad name" is invalid.');
+
+        AuthenticationEvidence::fromJson('{"methods":["bad name"],"capabilities":[]}');
+    }
+
     public function testKeepsBoundedUniqueMethodsAndCapabilities(): void
     {
         $evidence = new AuthenticationEvidence(

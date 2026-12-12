@@ -66,6 +66,33 @@ final readonly class AuthenticationEvidence implements \JsonSerializable
         );
     }
 
+    /**
+     * Accept keyed collections written by older stores as well as lists.
+     *
+     * @throws \JsonException For malformed JSON.
+     * @throws \UnexpectedValueException For an invalid stored shape.
+     * @throws \InvalidArgumentException For invalid or excessive identifiers.
+     */
+    public static function fromJson(#[\SensitiveParameter] string $json): self
+    {
+        $data = json_decode($json, true, 32, JSON_THROW_ON_ERROR);
+        if (
+            !is_array($data)
+            || !is_array($data['methods'] ?? null)
+            || !is_array($data['capabilities'] ?? null)
+        ) {
+            throw new \UnexpectedValueException('Persisted authentication evidence is invalid.');
+        }
+
+        $methods = array_filter($data['methods'], 'is_string');
+        $capabilities = array_filter($data['capabilities'], 'is_string');
+        if ($methods === [] || $methods !== $data['methods'] || $capabilities !== $data['capabilities']) {
+            throw new \UnexpectedValueException('Persisted authentication evidence is invalid.');
+        }
+
+        return new self(array_values($methods), array_values($capabilities));
+    }
+
     public function hasMethod(string $method): bool
     {
         return in_array($method, $this->methods, true);

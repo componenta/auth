@@ -67,6 +67,12 @@ Auth 4 не выводит assurance из роли пользователя ил
 
 Универсального `artifacts[]`/result bag нет.
 
+Для записи методов и признаков используйте `json_encode($evidence, JSON_THROW_ON_ERROR)`.
+Метод `AuthenticationEvidence::fromJson($json)` читает в том числе старые коллекции
+с ключами и сохраняет порядок первого появления значений. При ошибке синтаксиса
+JSON возникает `JsonException`, при неверной структуре полей — `UnexpectedValueException`.
+Конструктор проверяет формат и количество идентификаторов.
+
 ## Context
 
 `Context` остаётся небольшим immutable carrier для request/attempt-scoped

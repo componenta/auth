@@ -72,6 +72,12 @@ A result may additionally carry:
 
 There is no generic artifacts/result bag.
 
+Use `json_encode($evidence, JSON_THROW_ON_ERROR)` to store the methods and
+capabilities. `AuthenticationEvidence::fromJson($json)` also accepts legacy keyed
+collections and preserves first-seen order. Invalid JSON raises `JsonException`,
+invalid field structure raises `UnexpectedValueException`, and the constructor
+checks identifier syntax and limits.
+
 ## Context
 
 `Context` remains a small immutable request/attempt-scoped value carrier.
