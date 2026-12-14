@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'refactor/shared-contracts-20261212']
+    branches: [main, 'dev']
   pull_request:
   workflow_dispatch:
 
@@ -17,7 +17,7 @@ jobs:
       matrix:
         php: ['8.4', '8.5']
     env:
-      AUTH_TEST_GRAPH: ${{ (github.ref_name == 'refactor/shared-contracts-20261212' || github.head_ref == 'refactor/shared-contracts-20261212') && 'source' || 'published' }}
+      AUTH_TEST_GRAPH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev') && 'source' || 'published' }}
 
     steps:
       - name: Checkout
