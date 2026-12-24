@@ -1,9 +1,9 @@
-# Componenta Auth 4
+# Componenta Auth
 
 Контракты и координация аутентификации для приложений Componenta на PHP 8.4+,
 не зависящие от протокола передачи данных.
 
-Auth 4 намеренно оставляет `componenta/auth` маленьким core. Конкретные
+Ядро `componenta/auth` координирует аутентификацию. Конкретные
 способы входа, HTTP, authentication sessions и persistence вынесены в отдельные
 пакеты.
 
@@ -18,7 +18,7 @@ Auth 4 намеренно оставляет `componenta/auth` маленьки�
 - `AuthenticationEvidence`;
 - `AuthenticationGuardInterface`;
 - `AuthenticationStateInterface`;
-- единый `IdentityProviderInterface` для поиска по canonical UUID;
+- `AuthenticationAdmission` для проверки допуска через `Componenta\Identity\IdentityProviderInterface` и `AuthenticationGuardInterface`;
 - общие denial-типы и lifecycle events.
 
 Core не зависит от PSR HTTP, Componenta DI, Cycle Database, password/JWT
@@ -58,7 +58,7 @@ return new AuthenticationResult(
 );
 ```
 
-Auth 4 не выводит assurance из роли пользователя или одного названия метода.
+Уровень подтверждения определяется переданными признаками. Роль пользователя сама по себе его не задаёт.
 
 Дополнительно result может содержать:
 
@@ -68,10 +68,14 @@ Auth 4 не выводит assurance из роли пользователя ил
 Универсального `artifacts[]`/result bag нет.
 
 Для записи методов и признаков используйте `json_encode($evidence, JSON_THROW_ON_ERROR)`.
-Метод `AuthenticationEvidence::fromJson($json)` читает в том числе старые коллекции
+Метод `AuthenticationEvidence::fromJson($json)` читает в том числе коллекции
 с ключами и сохраняет порядок первого появления значений. При ошибке синтаксиса
 JSON возникает `JsonException`, при неверной структуре полей — `UnexpectedValueException`.
 Конструктор проверяет формат и количество идентификаторов.
+
+`AuthenticationEvidence::isValidIdentifier($value)` проверяет один идентификатор
+метода или признака. Длина составляет от 1 до 128 байт. Первый символ — строчная
+латинская буква или цифра. Далее также допустимы `.`, `_`, `:` и `-`.
 
 ## Context
 

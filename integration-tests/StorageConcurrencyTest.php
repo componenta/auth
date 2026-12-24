@@ -75,14 +75,17 @@ final class StorageConcurrencyTest extends TestCase
         $store = new DatabaseOtpChallengeStore($db, $clock);
         $config = new OtpConfig(maxAttempts: 1, resendCooldownSeconds: 0, aggregateFailureLimit: 2);
         $ids = [$uuids->generate(), $uuids->generate()];
+        // A trailing space distinguishes these bindings even on MySQL.
+        $bindings = ['browser', 'browser '];
         foreach ($ids as $i => $id) {
-            $store->issue(new OtpChallenge($id, $subject, new OtpPurpose('authentication'), new OtpChannel('email'), 'binding-' . $i, $clock->now(), $clock->now()->modify('+300 seconds')), str_repeat('a', 64), $config);
+            $store->issue(new OtpChallenge($id, $subject, new OtpPurpose('authentication'), new OtpChannel('email'), $bindings[$i], $clock->now(), $clock->now()->modify('+300 seconds')), str_repeat('a', 64), $config);
         }
+        self::assertSame(2, $db->select()->from('auth_otp_challenges')->where('consumed_at', null)->count());
         $a = $b = null;
         try {
-            $a = new Worker(['engine' => $engine, 'operation' => 'otp', 'challenge' => $ids[0]->toString(), 'binding' => 'binding-0', 'verifier' => str_repeat('b', 64), 'pause' => 'otp']);
+            $a = new Worker(['engine' => $engine, 'operation' => 'otp', 'challenge' => $ids[0]->toString(), 'binding' => $bindings[0], 'verifier' => str_repeat('b', 64), 'pause' => 'otp']);
             self::assertSame('paused', $a->awaitEvent()['event']);
-            $b = new Worker(['engine' => $engine, 'operation' => 'otp', 'challenge' => $ids[1]->toString(), 'binding' => 'binding-1', 'verifier' => str_repeat('a', 64)]);
+            $b = new Worker(['engine' => $engine, 'operation' => 'otp', 'challenge' => $ids[1]->toString(), 'binding' => $bindings[1], 'verifier' => str_repeat('a', 64)]);
             $bResult = $b->blockedOrFinished($db, $engine);
             self::assertNull($bResult, 'The contender must wait behind the failure-budget transaction.');
             $a->release();

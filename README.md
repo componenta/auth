@@ -58,7 +58,7 @@ return new AuthenticationResult(
 );
 ```
 
-A successful result without `AuthenticationEvidence` is rejected. Auth 4 does
+A successful result without `AuthenticationEvidence` is rejected. Auth does
 not silently assign an assurance level from a role or method name.
 
 The subject must represent either an identity or a denial. A subject implementing
@@ -73,10 +73,14 @@ A result may additionally carry:
 There is no generic artifacts/result bag.
 
 Use `json_encode($evidence, JSON_THROW_ON_ERROR)` to store the methods and
-capabilities. `AuthenticationEvidence::fromJson($json)` also accepts legacy keyed
-collections and preserves first-seen order. Invalid JSON raises `JsonException`,
+capabilities. `AuthenticationEvidence::fromJson($json)` reads stored collections
+in first-seen order, including collections with keys. Invalid JSON raises `JsonException`,
 invalid field structure raises `UnexpectedValueException`, and the constructor
 checks identifier syntax and limits.
+
+`AuthenticationEvidence::isValidIdentifier($value)` checks a single method or
+capability. It accepts 1–128 bytes starting with a lowercase ASCII letter or digit.
+Subsequent characters may also include `.`, `_`, `:` and `-`.
 
 ## Context
 

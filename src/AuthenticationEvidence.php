@@ -67,7 +67,7 @@ final readonly class AuthenticationEvidence implements \JsonSerializable
     }
 
     /**
-     * Accept keyed collections written by older stores as well as lists.
+     * Read persisted method and capability collections in first-seen order.
      *
      * @throws \JsonException For malformed JSON.
      * @throws \UnexpectedValueException For an invalid stored shape.
@@ -91,6 +91,12 @@ final readonly class AuthenticationEvidence implements \JsonSerializable
         }
 
         return new self(array_values($methods), array_values($capabilities));
+    }
+
+    public static function isValidIdentifier(string $identifier): bool
+    {
+        return strlen($identifier) <= self::MAX_IDENTIFIER_LENGTH
+            && preg_match('/\A[a-z0-9][a-z0-9._:-]*\z/D', $identifier) === 1;
     }
 
     public function hasMethod(string $method): bool
@@ -140,11 +146,7 @@ final readonly class AuthenticationEvidence implements \JsonSerializable
         $normalized = [];
 
         foreach ($identifiers as $identifier) {
-            if (
-                $identifier === ''
-                || strlen($identifier) > self::MAX_IDENTIFIER_LENGTH
-                || preg_match('/\A[a-z0-9][a-z0-9._:-]*\z/D', $identifier) !== 1
-            ) {
+            if (!self::isValidIdentifier($identifier)) {
                 throw new \InvalidArgumentException(sprintf(
                     'Authentication evidence %s identifier "%s" is invalid.',
                     $label,

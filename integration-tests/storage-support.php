@@ -44,21 +44,28 @@ final class Worker
 {
     private mixed $process = null;
     private array $pipes = [];
-    private string $buffer = '';
+    private string $events;
+    private int $offset = 0;
     public int $backendId;
 
     public function __construct(array $input)
     {
+        // A Windows process pipe can block even after stream_set_blocking(false).
+        // Keep events in a per-worker file so polling never waits for the next barrier.
+        $events = tempnam(sys_get_temp_dir(), 'auth-events-');
+        if ($events === false) {
+            throw new \RuntimeException('Cannot create storage worker event file.');
+        }
+        $this->events = $events;
         $this->process = proc_open([PHP_BINARY, __DIR__ . '/storage-worker.php'], [
-            0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
+            0 => ['pipe', 'r'], 1 => ['file', $events, 'ab'], 2 => ['pipe', 'w'],
         ], $this->pipes);
         if (!is_resource($this->process)) {
+            unlink($events);
             throw new \RuntimeException('Cannot start isolated storage worker.');
         }
-        stream_set_blocking($this->pipes[1], false);
-        stream_set_blocking($this->pipes[2], false);
-        fwrite($this->pipes[0], json_encode($input, JSON_THROW_ON_ERROR) . "\n");
         try {
+            fwrite($this->pipes[0], json_encode($input, JSON_THROW_ON_ERROR) . "\n");
             $event = $this->awaitEvent();
             if (($event['event'] ?? null) !== 'ready') {
                 throw new \RuntimeException('Storage worker was not ready: ' . json_encode($event));
@@ -72,13 +79,16 @@ final class Worker
 
     public function poll(): ?array
     {
-        $this->buffer .= stream_get_contents($this->pipes[1]);
-        $position = strpos($this->buffer, "\n");
+        $events = file_get_contents($this->events, offset: $this->offset);
+        if ($events === false) {
+            throw new \RuntimeException('Cannot read storage worker events.');
+        }
+        $position = strpos($events, "\n");
         if ($position === false) {
             return null;
         }
-        $line = substr($this->buffer, 0, $position);
-        $this->buffer = substr($this->buffer, $position + 1);
+        $line = substr($events, 0, $position);
+        $this->offset += $position + 1;
         return json_decode($line, true, 32, JSON_THROW_ON_ERROR);
     }
 
@@ -91,7 +101,8 @@ final class Worker
             }
             $status = proc_get_status($this->process);
             if (!$status['running']) {
-                throw new \RuntimeException('Storage worker exited: ' . stream_get_contents($this->pipes[2]));
+                // The worker may have finished between the last poll and the status check.
+                return $this->poll() ?? throw new \RuntimeException('Storage worker exited: ' . stream_get_contents($this->pipes[2]));
             }
             usleep(10_000);
         } while (microtime(true) < $deadline);
@@ -136,6 +147,7 @@ final class Worker
         }
         proc_close($this->process);
         $this->process = null;
+        unlink($this->events);
     }
 
     public function __destruct() { $this->close(); }
