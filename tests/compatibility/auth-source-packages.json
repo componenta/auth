@@ -14,13 +14,13 @@
         "reference": "04a13ec499d80065e7ac2fb9a9dfca994134f60d"
     },
     "auth-magic-link": {
-        "reference": "7ad828eb5c53a4ba10b1ce43697b186d1a06e91a"
+        "reference": "78b2edeaef4ba966597fa8f871a4880bc022cd2c"
     },
     "auth-otp": {
-        "reference": "e394a60e9124b5106f252aa50f38f5b6cdc6152d"
+        "reference": "f5deae39417bb14a8e63b1e34d7de159b2c66cfb"
     },
     "auth-password": {
-        "reference": "b7408b67d1e7bdaad64b2a55197bb2e78f02a080"
+        "reference": "42ae8c6b98a5f6767f58018332ab81676055fa8d"
     },
     "auth-recovery-code": {
         "reference": "a6fcc85061423296163ac811c0b6ee75147f3acd"
